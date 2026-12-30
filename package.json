@@ -1,7 +1,7 @@
 {
-  "name": "scheduler",
+  "name": "borrowed-books-tracker",
   "version": "1.0.0",
-  "description": "Simple time slot scheduler",
+  "description": "Track borrowed books, due dates, fines, and returns",
   "main": "app.js",
   "scripts": {
     "start": "node app.js",

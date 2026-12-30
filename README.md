@@ -1,21 +1,19 @@
-# Scheduler
+# Borrowed Books Tracker
 
-A small Express and MySQL app for listing time slots and booking one available place.
-Each booking is stored as a user row containing the user's name and email, the selected time, and its related scheduler slot.
+A small Express and MySQL app for tracking borrowed books, due dates, overdue fines, and returns.
 
 ## Setup
 
-1. Start MySQL. On startup, the app creates the database named by `DB_NAME` if it does not exist (the configured MySQL account needs permission to create databases).
-2. Copy `.env.example` to `.env` and set the database username and password.
+1. Start MySQL. The app creates the database named by `DB_NAME` if it does not exist; the MySQL account needs permission to create databases.
+2. Copy `.env.example` to `.env` and set the MySQL username and password.
 3. Run `npm install`, then `npm start`.
 4. Open `http://localhost:3000`.
 
-The server creates the scheduler database and table on startup when its MySQL account has the required privileges.
+Add each borrowed book with its title, borrow date, return date, and the daily fine amount you choose. Active loans show a live overdue fine. Returning an overdue book marks its fine paid and the book returned; books without a fine can be returned directly. Returned books appear in the lower section.
 
 ## API
 
-- `GET /api/slots` — list all slots, including full slots.
-- `GET /api/bookings` — list booked user names and times.
-- `POST /api/slots` — create a slot with `{ "time": "09:30", "slots": 4 }`.
-- `POST /api/slots/:id/book` — book one place with `{ "name": "Sam Lee", "email": "sam@example.com" }`; saves the user with the chosen time and decrements availability. Returns `409` if the slot is full.
+- `GET /api/books` — list active and returned books with calculated overdue days and fine amount.
+- `POST /api/books` — add a loan with `{ "title": "Example book", "borrowDate": "2026-01-01", "returnDate": "2026-01-15", "finePerDay": 10 }`.
+- `POST /api/books/:id/return` — mark a book returned and, when overdue, record its calculated fine as paid.
 - `GET /api/health` — check that the server is responding.

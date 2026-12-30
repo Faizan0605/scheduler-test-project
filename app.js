@@ -2,8 +2,9 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const sequelize = require('./util/database');
-require('./models/associations');
-const schedulerRoute = require('./routes/schedulerRoute');
+require('./models/borrowedBook');
+const migrateBorrowedBooks = require('./util/migrateBorrowedBooks');
+const bookRoute = require('./routes/bookRoute');
 
 const app = express();
 app.use(cors());
@@ -11,7 +12,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'front')));
 
 app.get('/api/health', (req, res) => res.json({ success: true }));
-app.use('/api', schedulerRoute);
+app.use('/api/books', bookRoute);
 
 const port = Number(process.env.PORT || 3000);
 
@@ -20,9 +21,10 @@ async function start() {
         await sequelize.ensureDatabase();
         await sequelize.authenticate();
         await sequelize.sync();
-        app.listen(port, () => console.log(`Scheduler is running at http://localhost:${port}`));
+        await migrateBorrowedBooks();
+        app.listen(port, () => console.log(`Borrowed books tracker is running at http://localhost:${port}`));
     } catch (err) {
-        console.error('Could not start the scheduler. Check the MySQL connection and database settings.', err.message);
+        console.error('Could not start the borrowed books tracker. Check the MySQL connection and database settings.', err.message);
         process.exitCode = 1;
     }
 }

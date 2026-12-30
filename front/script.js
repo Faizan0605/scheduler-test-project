@@ -1,156 +1,162 @@
 const API_BASE = window.location.protocol === 'file:' ? 'http://localhost:3000' : '';
-const API_URL = `${API_BASE}/api/slots`;
-const slotList = document.getElementById('slotList');
-const statusText = document.getElementById('status');
-const refreshBtn = document.getElementById('refreshBtn');
-const slotForm = document.getElementById('slotForm');
-const bookingDialog = document.getElementById('bookingDialog');
-const bookingForm = document.getElementById('bookingForm');
-const bookingStatus = document.getElementById('bookingStatus');
-const bookingsList = document.getElementById('bookingsList');
-const bookingsStatus = document.getElementById('bookingsStatus');
-let selectedSlotId = null;
+const BOOKS_URL = `${API_BASE}/api/books`;
+const bookForm = document.getElementById('bookForm');
+const formStatus = document.getElementById('formStatus');
+const activeBooks = document.getElementById('activeBooks');
+const returnedBooks = document.getElementById('returnedBooks');
+const activeStatus = document.getElementById('activeStatus');
+const returnedStatus = document.getElementById('returnedStatus');
+const activeCount = document.getElementById('activeCount');
+const returnedCount = document.getElementById('returnedCount');
 
-function formatTime(value) {
-    const [hours, minutes] = value.split(':').map(Number);
-    return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
-        .format(new Date(2000, 0, 1, hours, minutes));
+function localDate(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
 }
 
-async function loadSlots() {
-    statusText.textContent = 'Loading available times…';
-    slotList.replaceChildren();
+function prettyDate(value) {
+    return new Date(`${value}T00:00:00`).toLocaleDateString(undefined, {
+        year: 'numeric', month: 'short', day: 'numeric'
+    });
+}
+
+function amount(value) {
+    return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(value));
+}
+
+function makeCard(book, isReturned) {
+    const card = document.createElement('article');
+    card.className = `book-card${isReturned ? ' book-card-returned' : ''}`;
+    const top = document.createElement('div');
+    top.className = 'book-card-top';
+    const title = document.createElement('h3');
+    title.textContent = book.title;
+    const badge = document.createElement('span');
+    badge.className = isReturned ? 'badge badge-returned' : book.overdueDays ? 'badge badge-overdue' : 'badge badge-active';
+    badge.textContent = isReturned ? 'Returned' : book.overdueDays ? 'Overdue' : 'Borrowed';
+    top.append(title, badge);
+
+    const dates = document.createElement('dl');
+    dates.className = 'book-dates';
+    for (const [label, value] of [['Borrowed', book.borrowDate], ['Due back', book.returnDate]]) {
+        const group = document.createElement('div');
+        const dt = document.createElement('dt');
+        const dd = document.createElement('dd');
+        dt.textContent = label;
+        dd.textContent = prettyDate(value);
+        group.append(dt, dd);
+        dates.append(group);
+    }
+    card.append(top, dates);
+
+    if (isReturned) {
+        const note = document.createElement('p');
+        note.className = 'return-note';
+        note.textContent = book.finePaid
+            ? `Returned ${prettyDate(book.returnedAt)} · fine paid: ${amount(book.finePaidAmount)}`
+            : `Returned ${prettyDate(book.returnedAt)} · no fine paid`;
+        card.append(note);
+    } else {
+        const footer = document.createElement('div');
+        footer.className = 'book-card-footer';
+        const fine = document.createElement('p');
+        fine.className = book.overdueDays ? 'fine-note fine-note-due' : 'fine-note';
+        if (book.overdueDays) {
+            fine.textContent = `Fine: ${amount(book.fineAmount)} (${book.overdueDays} overdue ${book.overdueDays === 1 ? 'day' : 'days'} × ${amount(book.finePerDay)}/day)`;
+        } else {
+            fine.textContent = `Daily fine if overdue: ${amount(book.finePerDay)}`;
+        }
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = book.overdueDays ? 'button button-warning' : 'button button-primary';
+        button.textContent = book.overdueDays ? `Pay fine ${amount(book.fineAmount)} & return` : 'Return book';
+        button.addEventListener('click', () => returnBook(book.id, button));
+        footer.append(fine, button);
+        card.append(footer);
+    }
+    return card;
+}
+
+async function loadBooks() {
+    activeStatus.textContent = 'Loading books…';
+    returnedStatus.textContent = '';
+    activeBooks.replaceChildren();
+    returnedBooks.replaceChildren();
     try {
-        const response = await fetch(API_URL);
+        const response = await fetch(BOOKS_URL);
         const data = await response.json();
-        if (!response.ok || !data.success) throw new Error(data.message || 'Could not load slots.');
-        if (!data.availableSlots.length) {
-            statusText.textContent = 'No times have been added yet.';
-            return;
-        }
-        statusText.textContent = '';
-        for (const slot of data.availableSlots) {
-            const row = document.createElement('article');
-            row.className = 'slot-row';
-            const info = document.createElement('div');
-            const time = document.createElement('h3');
-            time.textContent = formatTime(slot.time);
-            const count = document.createElement('p');
-            count.textContent = slot.slots > 0
-                ? `${slot.slots} ${slot.slots === 1 ? 'place' : 'places'} available`
-                : 'Fully booked';
-            info.append(time, count);
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.textContent = 'Book';
-            button.disabled = slot.slots < 1;
-            button.addEventListener('click', () => {
-                selectedSlotId = slot.id;
-                bookingStatus.textContent = '';
-                bookingForm.reset();
-                bookingDialog.showModal();
-            });
-            row.append(info, button);
-            slotList.append(row);
-        }
+        if (!response.ok || !data.success) throw new Error(data.message || 'Could not load books.');
+        const active = data.books.filter(book => !book.returned);
+        const returned = data.books.filter(book => book.returned);
+        activeCount.textContent = active.length;
+        returnedCount.textContent = returned.length;
+
+        activeStatus.textContent = active.length ? '' : 'No books are currently borrowed.';
+        returnedStatus.textContent = returned.length ? '' : 'Returned books will appear here.';
+        for (const book of active) activeBooks.append(makeCard(book, false));
+        for (const book of returned) returnedBooks.append(makeCard(book, true));
     } catch (error) {
-        statusText.textContent = `${error.message} Make sure the server and MySQL are running.`;
+        activeStatus.textContent = `${error.message} Make sure the server and MySQL are running.`;
+        returnedStatus.textContent = '';
     }
 }
 
-async function loadBookings() {
-    bookingsStatus.textContent = 'Loading bookings…';
-    bookingsList.replaceChildren();
+async function returnBook(id, button) {
+    button.disabled = true;
     try {
-        const response = await fetch(`${API_BASE}/api/bookings`);
+        const response = await fetch(`${BOOKS_URL}/${id}/return`, { method: 'POST' });
         const data = await response.json();
-        if (!response.ok || !data.success) throw new Error(data.message || 'Could not load bookings.');
-        if (!data.bookings.length) {
-            bookingsStatus.textContent = 'No users have booked a slot yet.';
-            return;
-        }
-        bookingsStatus.textContent = '';
-        for (const booking of data.bookings) {
-            const row = document.createElement('article');
-            row.className = 'booking-row';
-            const info = document.createElement('div');
-            const name = document.createElement('h3');
-            name.textContent = booking.name;
-            const time = document.createElement('p');
-            time.textContent = formatTime(booking.time);
-            info.append(name, time);
-            const link = document.createElement('a');
-            link.href = 'https://meet.google.com/abc-defg-hij';
-            link.target = '_blank';
-            link.rel = 'noopener noreferrer';
-            link.textContent = 'Example Google Meet link';
-            row.append(info, link);
-            bookingsList.append(row);
-        }
+        if (!response.ok || !data.success) throw new Error(data.message || 'Could not return this book.');
+        formStatus.textContent = data.finePaid
+            ? `Fine paid and “${data.book.title}” marked returned.`
+            : `“${data.book.title}” marked returned.`;
+        await loadBooks();
     } catch (error) {
-        bookingsStatus.textContent = error.message;
+        formStatus.textContent = error.message;
+        button.disabled = false;
     }
 }
 
-async function bookSlot(id, name, email) {
-    try {
-        const response = await fetch(`${API_URL}/${id}/book`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, email })
-        });
-        const data = await response.json();
-        if (!response.ok || !data.success) throw new Error(data.message || 'Could not book this time.');
-        statusText.textContent = `Booked ${formatTime(data.slot.time)}.`;
-        bookingDialog.close();
-        await loadSlots();
-        await loadBookings();
-    } catch (error) {
-        bookingStatus.textContent = error.message;
-    }
-}
-
-bookingForm.addEventListener('submit', async event => {
+bookForm.addEventListener('submit', async event => {
     event.preventDefault();
-    const confirmButton = document.getElementById('confirmBooking');
-    confirmButton.disabled = true;
-    bookingStatus.textContent = 'Saving booking…';
+    const submitButton = bookForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    formStatus.textContent = 'Saving book…';
+    const payload = {
+        title: document.getElementById('title').value,
+        borrowDate: document.getElementById('borrowDate').value,
+        returnDate: document.getElementById('returnDate').value,
+        finePerDay: Number(document.getElementById('finePerDay').value)
+    };
     try {
-        await bookSlot(
-            selectedSlotId,
-            document.getElementById('userName').value,
-            document.getElementById('userEmail').value
-        );
-    } catch (error) {
-        bookingStatus.textContent = error.message;
-    } finally {
-        confirmButton.disabled = false;
-    }
-});
-
-document.getElementById('cancelBooking').addEventListener('click', () => bookingDialog.close());
-
-slotForm.addEventListener('submit', async event => {
-    event.preventDefault();
-    const formData = new FormData(slotForm);
-    const payload = { time: formData.get('time'), slots: Number(formData.get('slots')) };
-    try {
-        const response = await fetch(API_URL, {
+        const response = await fetch(BOOKS_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
         const data = await response.json();
-        if (!response.ok || !data.success) throw new Error(data.message || 'Could not add slot.');
-        slotForm.reset();
-        document.getElementById('slots').value = 1;
-        await loadSlots();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Could not add the book.');
+        bookForm.reset();
+        setDefaultDates();
+        formStatus.textContent = 'Borrowed book added.';
+        await loadBooks();
     } catch (error) {
-        statusText.textContent = error.message;
+        formStatus.textContent = error.message;
+    } finally {
+        submitButton.disabled = false;
     }
 });
 
-refreshBtn.addEventListener('click', loadSlots);
-document.getElementById('refreshBookingsBtn').addEventListener('click', loadBookings);
-loadSlots();
-loadBookings();
+function setDefaultDates() {
+    const today = new Date();
+    const due = new Date(today);
+    due.setDate(due.getDate() + 14);
+    document.getElementById('borrowDate').value = localDate(today);
+    document.getElementById('returnDate').value = localDate(due);
+}
+
+document.getElementById('refreshBtn').addEventListener('click', loadBooks);
+setDefaultDates();
+loadBooks();

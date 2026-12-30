@@ -3,54 +3,50 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Scheduler</title>
+    <title>My Library</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <main class="page">
-        <header>
-            <p class="eyebrow">BOOKING</p>
-            <h1>Available time slots</h1>
-            <p class="intro">Choose a time that works for you.</p>
+        <header class="page-header">
+            <div>
+                <p class="eyebrow">PERSONAL LIBRARY</p>
+                <h1>Borrowed books</h1>
+                <p class="intro">Keep track of what you borrowed and when it’s due.</p>
+            </div>
+            <button id="refreshBtn" class="button button-light" type="button">Refresh</button>
         </header>
-        <section class="panel" aria-labelledby="slots-heading">
-            <div class="section-heading">
-                <h2 id="slots-heading">Today’s schedule</h2>
-                <button id="refreshBtn" class="quiet-button" type="button">Refresh</button>
-            </div>
-            <p id="status" class="status" role="status">Loading available times…</p>
-            <div id="slotList" class="slot-list"></div>
-        </section>
-        <details class="admin-panel">
-            <summary>Add a time slot</summary>
-            <form id="slotForm" class="slot-form">
-                <label>Time <input id="time" name="time" type="time" required></label>
-                <label>Available places <input id="slots" name="slots" type="number" min="0" step="1" value="1" required></label>
-                <button type="submit">Add slot</button>
+
+        <section class="panel add-panel" aria-labelledby="add-heading">
+            <h2 id="add-heading">Add a borrowed book</h2>
+            <form id="bookForm" class="book-form">
+                <label class="title-field">Book title<input id="title" name="title" maxlength="200" placeholder="Enter the book title" required></label>
+                <label>Borrow date<input id="borrowDate" name="borrowDate" type="date" required></label>
+                <label>Return date<input id="returnDate" name="returnDate" type="date" required></label>
+                <label>Fine per overdue day<input id="finePerDay" name="finePerDay" type="number" min="0" step="0.01" placeholder="Amount" required></label>
+                <button class="button button-primary" type="submit">Add book</button>
             </form>
-        </details>
-        <section class="panel bookings-panel" aria-labelledby="bookings-heading">
-            <div class="section-heading">
-                <h2 id="bookings-heading">Booked users</h2>
-                <button id="refreshBookingsBtn" class="quiet-button" type="button">Refresh</button>
+            <p id="formStatus" class="status" role="status"></p>
+        </section>
+
+        <section class="book-section" aria-labelledby="active-heading">
+            <div class="section-title">
+                <h2 id="active-heading">Currently borrowed</h2>
+                <span id="activeCount" class="count-pill">0</span>
             </div>
-            <p id="bookingsStatus" class="status" role="status">Loading bookings…</p>
-            <div id="bookingsList" class="bookings-list"></div>
+            <p id="activeStatus" class="empty-state">Loading books…</p>
+            <div id="activeBooks" class="book-grid"></div>
+        </section>
+
+        <section class="book-section returned-section" aria-labelledby="returned-heading">
+            <div class="section-title">
+                <h2 id="returned-heading">Returned books</h2>
+                <span id="returnedCount" class="count-pill">0</span>
+            </div>
+            <p id="returnedStatus" class="empty-state">Loading returned books…</p>
+            <div id="returnedBooks" class="book-grid"></div>
         </section>
     </main>
-    <dialog id="bookingDialog" class="booking-dialog">
-        <form id="bookingForm" class="booking-form">
-            <h2>Book this time</h2>
-            <p>Enter your details to reserve a place.</p>
-            <label>Name <input id="userName" name="name" type="text" maxlength="120" autocomplete="name" required></label>
-            <label>Email <input id="userEmail" name="email" type="email" maxlength="254" autocomplete="email" required></label>
-            <p id="bookingStatus" class="status" role="status"></p>
-            <div class="dialog-actions">
-                <button id="cancelBooking" class="quiet-button" type="button">Cancel</button>
-                <button id="confirmBooking" type="submit">Confirm booking</button>
-            </div>
-        </form>
-    </dialog>
     <script src="script.js"></script>
 </body>
 </html>
