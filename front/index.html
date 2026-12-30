@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scheduler</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="page">
+        <header>
+            <p class="eyebrow">BOOKING</p>
+            <h1>Available time slots</h1>
+            <p class="intro">Choose a time that works for you.</p>
+        </header>
+        <section class="panel" aria-labelledby="slots-heading">
+            <div class="section-heading">
+                <h2 id="slots-heading">Today’s schedule</h2>
+                <button id="refreshBtn" class="quiet-button" type="button">Refresh</button>
+            </div>
+            <p id="status" class="status" role="status">Loading available times…</p>
+            <div id="slotList" class="slot-list"></div>
+        </section>
+        <details class="admin-panel">
+            <summary>Add a time slot</summary>
+            <form id="slotForm" class="slot-form">
+                <label>Time <input id="time" name="time" type="time" required></label>
+                <label>Available places <input id="slots" name="slots" type="number" min="0" step="1" value="1" required></label>
+                <button type="submit">Add slot</button>
+            </form>
+        </details>
+        <section class="panel bookings-panel" aria-labelledby="bookings-heading">
+            <div class="section-heading">
+                <h2 id="bookings-heading">Booked users</h2>
+                <button id="refreshBookingsBtn" class="quiet-button" type="button">Refresh</button>
+            </div>
+            <p id="bookingsStatus" class="status" role="status">Loading bookings…</p>
+            <div id="bookingsList" class="bookings-list"></div>
+        </section>
+    </main>
+    <dialog id="bookingDialog" class="booking-dialog">
+        <form id="bookingForm" class="booking-form">
+            <h2>Book this time</h2>
+            <p>Enter your details to reserve a place.</p>
+            <label>Name <input id="userName" name="name" type="text" maxlength="120" autocomplete="name" required></label>
+            <label>Email <input id="userEmail" name="email" type="email" maxlength="254" autocomplete="email" required></label>
+            <p id="bookingStatus" class="status" role="status"></p>
+            <div class="dialog-actions">
+                <button id="cancelBooking" class="quiet-button" type="button">Cancel</button>
+                <button id="confirmBooking" type="submit">Confirm booking</button>
+            </div>
+        </form>
+    </dialog>
+    <script src="script.js"></script>
+</body>
+</html>
